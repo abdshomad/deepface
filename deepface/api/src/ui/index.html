@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepFace API Console</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #f0f2f5;
+      --border: #dfe3e8;
+      --text: #1a1f2c;
+      --muted: #5c667a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --ok-bg: #ecfdf5;
+      --ok-fg: #065f46;
+      --ok-bd: #a7f3d0;
+      --err-bg: #fef2f2;
+      --err-fg: #991b1b;
+      --err-bd: #fecaca;
+      --radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand h1 {
+      font-size: 18px;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .version-pill {
+      font-size: 12px;
+      font-family: var(--mono);
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .auth-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .auth-box label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .auth-box input {
+      width: 220px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 13px;
+      font-family: var(--mono);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    main {
+      max-width: 980px;
+      margin: 20px auto 48px;
+      padding: 0 20px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.12s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: #c5ccd6; }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .tab-btn code {
+      font-size: 11px;
+      opacity: 0.85;
+      font-family: var(--mono);
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .panel.active { display: block; }
+
+    .panel-head {
+      margin-bottom: 16px;
+    }
+    .panel-head h2 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .method-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .panel-head p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+    .field > label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    /* Image picker component */
+    .img-input {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      background: var(--bg);
+    }
+    .img-input-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .img-input-header span {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .mode-switch button {
+      border: 0;
+      background: transparent;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-switch button.active {
+      background: var(--text);
+      color: #fff;
+    }
+    .dropzone {
+      border: 1.5px dashed #bcc5d3;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+      min-height: 128px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: #eff6ff;
+    }
+    .dropzone input[type="file"] { display: none; }
+    .dropzone .hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dropzone img.preview {
+      max-height: 150px;
+      max-width: 100%;
+      border-radius: 6px;
+      object-fit: contain;
+      display: none;
+    }
+    .dropzone .filename {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      word-break: break-all;
+    }
+    .url-box { display: none; }
+    .url-box input {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .img-input[data-mode="url"] .dropzone { display: none; }
+    .img-input[data-mode="url"] .url-box { display: block; }
+
+    /* Checkboxes */
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 4px 0;
+    }
+    .check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Collapsible advanced options */
+    details.advanced {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 14px 0 16px;
+      background: var(--bg);
+    }
+    details.advanced summary {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .adv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .actions-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: var(--surface-2); }
+
+    /* Result area */
+    .result-box {
+      margin-top: 18px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      display: none;
+    }
+    .result-box.visible { display: block; }
+    .result-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .status-badge {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+    .status-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bd); }
+    .status-err { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-bd); }
+
+    .summary-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .verdict {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .kv {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+    }
+    .kv .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .kv .v { font-size: 14px; font-weight: 600; font-family: var(--mono); margin-top: 2px; word-break: break-word; }
+
+    .bars { margin-top: 10px; display: grid; gap: 6px; }
+    .bar-row { display: grid; grid-template-columns: 110px 1fr 48px; align-items: center; gap: 8px; font-size: 12px; }
+    .bar-track { height: 7px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+    table.match-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: var(--surface);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+    table.match-table th, table.match-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    table.match-table th { background: var(--surface-2); color: var(--muted); font-weight: 600; }
+    table.match-table td { font-family: var(--mono); }
+
+    details.raw-json {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    details.raw-json summary {
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+    }
+    details.raw-json pre {
+      margin: 0;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 360px;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>DeepFace API Console</h1>
+        <span class="version-pill">v__DEEPFACE_VERSION__</span>
+      </div>
+      <div class="auth-box">
+        <label for="authToken">Bearer Token</label>
+        <input id="authToken" type="password" placeholder="Optional" autocomplete="off" />
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="verify">Verify <code>/verify</code></button>
+      <button class="tab-btn" data-tab="analyze">Analyze <code>/analyze</code></button>
+      <button class="tab-btn" data-tab="represent">Represent <code>/represent</code></button>
+      <button class="tab-btn" data-tab="register">Register <code>/register</code></button>
+      <button class="tab-btn" data-tab="search">Search <code>/search</code></button>
+      <button class="tab-btn" data-tab="build-index">Build Index <code>/build/index</code></button>
+    </nav>
+
+    <!-- 1. VERIFY -->
+    <section class="panel active" id="panel-verify">
+      <div class="panel-head">
+        <h2><span class="method-tag">POST</span> /verify</h2>
+        <p>Compare two face images to determine if they belong to the same person.</p>
+      </div>
+      <form data-endpoint="/verify" data-handler="verify">
+        <div class="grid-2 field">
+          <div class="img-input" data-name="img1" data-label="Image 1 (img1)"></div>
+          <div class="img-input" data-name="img2" data-label="Image 2 (img2)"></div>
+        </div>
+        <details class="advanced">
+          <summary>Advanced Options</summary>
+          <div class="adv-grid">
+            <div class="field"><label>model_name</label><select name="model_name" data-list="models"></select></div>
+            <div class="field"><label>detector_backend</label><select name="detector_backend" data-list="detectors"></select></div>
+            <div class="field"><label>distance_metric</label><select name="distance_metric" data-list="metrics"></select></div>
+          </div>
+          <div class="check-row">
+            <label class="check-item"><input type="checkbox" name="align" checked /> align</label>
+            <label class="check-item"><input type="checkbox" name="enforce_detection" checked /> enforce_detection</label>
+            <label class="check-item"><input type="checkbox" name="anti_spoofing" /> anti_spoofing</label>
+          </div>
+        </details>
+        <div class="actions-bar">
+          <button type="submit" class="btn-primary">Run Verify</button>
+        </div>
+      </form>
+      <div class="result-box"></div>
+    </section>
+
+    <!-- 2. ANALYZE -->
+    <section class="panel" id="panel-analyze">
+      <div class="panel-head">
+        <h2><span class="method-tag">POST</span> /analyze</h2>
+        <p>Predict facial attributes: age, gender, emotion, and race.</p>
+      </div>
+      <form data-endpoint="/analyze" data-handler="analyze">
+        <div class="field">
+          <div class="img-input" data-name="img" data-label="Face Image (img)"></div>
+        </div>
+        <div class="field">
+          <label>Actions</label>
+          <div class="check-row">
+            <label class="check-item"><input type="checkbox" name="action_item" value="age" checked /> age</label>
+            <label class="check-item"><input type="checkbox" name="action_item" value="gender" checked /> gender</label>
+            <label class="check-item"><input type="checkbox" name="action_item" value="emotion" checked /> emotion</label>
+            <label class="check-item"><input type="checkbox" name="action_item" value="race" checked /> race</label>
+          </div>
+        </div>
+        <details class="advanced">
+          <summary>Advanced Options</summary>
+          <div class="adv-grid">
+            <div class="field"><label>detector_backend</label><select name="detector_backend" data-list="detectors"></select></div>
+          </div>
+          <div class="check-row">
+            <label class="check-item"><input type="checkbox" name="align" checked /> align</label>
+            <label class="check-item"><input type="checkbox" name="enforce_detection" checked /> enforce_detection</label>
+            <label class="check-item"><input type="checkbox" name="anti_spoofing" /> anti_spoofing</label>
+          </div>
+        </details>
+        <div class="actions-bar">
+          <button type="submit" class="btn-primary">Run Analyze</button>
+        </div>
+      </form>
+      <div class="result-box"></div>
+    </section>
+
+    <!-- 3. REPRESENT -->
+    <section class="panel" id="panel-represent">
+      <div class="panel-head">
+        <h2><span class="method-tag">POST</span> /represent</h2>
+        <p>Extract numerical face embedding vector(s) from an image.</p>
+      </div>
+      <form data-endpoint="/represent" data-handler="represent">
+        <div class="field">
+          <div class="img-input" data-name="img" data-label="Face Image (img)"></div>
+        </div>
+        <details class="advanced">
+          <summary>Advanced Options</summary>
+          <div class="adv-grid">
+            <div class="field"><label>model_name</label><select name="model_name" data-list="models"></select></div>
+            <div class="field"><label>detector_backend</label><select name="detector_backend" data-list="detectors"></select></div>
+            <div class="field"><label>max_faces (optional)</label><input type="number" name="max_faces" min="1" placeholder="All faces" /></div>
+          </div>
+          <div class="check-row">
+            <label class="check-item"><input type="checkbox" name="align" checked /> align</label>
+            <label class="check-item"><input type="checkbox" name="enforce_detection" checked /> enforce_detection</label>
+            <label class="check-item"><input type="checkbox" name="anti_spoofing" /> anti_spoofing</label>
+          </div>
+        </details>
+        <div class="actions-bar">
+          <button type="submit" class="btn-primary">Run Represent</button>
+        </div>
+      </form>
+      <div class="result-box"></div>
+    </section>
+
+    <!-- 4. REGISTER -->
+    <section class="panel" id="panel-register">
+      <div class="panel-head">
+        <h2><span class="method-tag">POST</span> /register</h2>
+        <p>Register a face embedding into the configured database (SQLite by default).</p>
+      </div>
+      <form data-endpoint="/register" data-handler="register">
+        <div class="field">
+          <div class="img-input" data-name="img" data-label="Face Image (img)"></div>
+        </div>
+        <div class="field">
+          <label>Image / Person Name (img_name, optional)</label>
+          <input type="text" name="img_name" placeholder="e.g. alice_01" />
+        </div>
+        <details class="advanced">
+          <summary>Advanced Options</summary>
+          <div class="adv-grid">
+            <div class="field"><label>model_name</label><select name="model_name" data-list="models"></select></div>
+            <div class="field"><label>detector_backend</label><select name="detector_backend" data-list="detectors"></select></div>
+            <div class="field"><label>normalization</label><select name="normalization" data-list="normalizations"></select></div>
+            <div class="field"><label>expand_percentage</label><input type="number" name="expand_percentage" value="0" min="0" /></div>
+          </div>
+          <div class="check-row">
+            <label class="check-item"><input type="checkbox" name="align" checked /> align</label>
+            <label class="check-item"><input type="checkbox" name="enforce_detection" checked /> enforce_detection</label>
+            <label class="check-item"><input type="checkbox" name="l2_normalize" /> l2_normalize</label>
+            <label class="check-item"><input type="checkbox" name="anti_spoofing" /> anti_spoofing</label>
+          </div>
+        </details>
+        <div class="actions-bar">
+          <button type="submit" class="btn-primary">Register Face</button>
+        </div>
+      </form>
+      <div class="result-box"></div>
+    </section>
+
+    <!-- 5. SEARCH -->
+    <section class="panel" id="panel-search">
+      <div class="panel-head">
+        <h2><span class="method-tag">POST</span> /search</h2>
+        <p>Search the registered database for matching faces.</p>
+      </div>
+      <form data-endpoint="/search" data-handler="search">
+        <div class="field">
+          <div class="img-input" data-name="img" data-label="Query Face Image (img)"></div>
+        </div>
+        <details class="advanced">
+          <summary>Advanced Options</summary>
+          <div class="adv-grid">
+            <div class="field"><label>model_name</label><select name="model_name" data-list="models"></select></div>
+            <div class="field"><label>detector_backend</label><select name="detector_backend" data-list="detectors"></select></div>
+            <div class="field"><label>distance_metric</label><select name="distance_metric" data-list="metrics"></select></div>
+            <div class="field"><label>search_method</label>
+              <select name="search_method">
+                <option value="exact" selected>exact</option>
+                <option value="ann">ann</option>
+              </select>
+            </div>
+            <div class="field"><label>normalization</label><select name="normalization" data-list="normalizations"></select></div>
+            <div class="field"><label>expand_percentage</label><input type="number" name="expand_percentage" value="0" min="0" /></div>
+            <div class="field"><label>k (top results)</label><input type="number" name="k" value="5" min="1" /></div>
+          </div>
+          <div class="check-row">
+            <label class="check-item"><input type="checkbox" name="align" checked /> align</label>
+            <label class="check-item"><input type="checkbox" name="enforce_detection" checked /> enforce_detection</label>
+            <label class="check-item"><input type="checkbox" name="l2_normalize" /> l2_normalize</label>
+            <label class="check-item"><input type="checkbox" name="anti_spoofing" /> anti_spoofing</label>
+            <label class="check-item"><input type="checkbox" name="similarity_search" /> similarity_search</label>
+          </div>
+        </details>
+        <div class="actions-bar">
+          <button type="submit" class="btn-primary">Search Database</button>
+        </div>
+      </form>
+      <div class="result-box"></div>
+    </section>
+
+    <!-- 6. BUILD INDEX -->
+    <section class="panel" id="panel-build-index">
+      <div class="panel-head">
+        <h2><span class="method-tag">POST</span> /build/index</h2>
+        <p>Build an approximate nearest neighbor (ANN) search index for registered embeddings.</p>
+      </div>
+      <form data-endpoint="/build/index" data-handler="build-index">
+        <div class="adv-grid" style="margin-top:0; margin-bottom:12px;">
+          <div class="field"><label>model_name</label><select name="model_name" data-list="models"></select></div>
+          <div class="field"><label>detector_backend</label><select name="detector_backend" data-list="detectors"></select></div>
+        </div>
+        <div class="check-row" style="margin-bottom:16px;">
+          <label class="check-item"><input type="checkbox" name="align" checked /> align</label>
+          <label class="check-item"><input type="checkbox" name="l2_normalize" /> l2_normalize</label>
+        </div>
+        <div class="actions-bar">
+          <button type="submit" class="btn-primary">Build Index</button>
+        </div>
+      </form>
+      <div class="result-box"></div>
+    </section>
+  </main>
+
+  <script>
+    const OPTION_LISTS = {
+      models: ["VGG-Face", "Facenet", "Facenet512", "ArcFace", "SFace", "GhostFaceNet", "OpenFace", "DeepFace", "DeepID", "Dlib", "Buffalo_L"],
+      detectors: ["opencv", "mtcnn", "ssd", "retinaface", "yolov8n", "yolov8m", "yolov8l", "yolov11n", "yolov11s", "yolov11m", "yolov11l", "dlib", "mediapipe", "skip"],
+      metrics: ["cosine", "euclidean", "euclidean_l2", "angular"],
+      normalizations: ["base", "raw", "Facenet", "Facenet2018", "VGGFace", "VGGFace2", "ArcFace"],
+    };
+
+    // Populate select dropdowns
+    document.querySelectorAll("select[data-list]").forEach((sel) => {
+      const items = OPTION_LISTS[sel.dataset.list] || [];
+      items.forEach((val) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = val;
+        sel.appendChild(opt);
+      });
+    });
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Build reusable Image Input components (file dropzone + URL/base64 toggle)
+    document.querySelectorAll(".img-input").forEach((el) => {
+      const name = el.dataset.name;
+      const label = el.dataset.label || name;
+      el.dataset.mode = "file";
+      el.innerHTML = `
+        <div class="img-input-header">
+          <span>${label}</span>
+          <div class="mode-switch">
+            <button type="button" class="active" data-set-mode="file">File</button>
+            <button type="button" data-set-mode="url">URL / Base64</button>
+          </div>
+        </div>
+        <label class="dropzone">
+          <input type="file" accept="image/*" />
+          <img class="preview" alt="Preview" />
+          <span class="hint">Click to choose or drag &amp; drop an image</span>
+          <span class="filename"></span>
+        </label>
+        <div class="url-box">
+          <input type="text" placeholder="https://... or data:image/jpeg;base64,..." />
+        </div>
+      `;
+
+      const fileInput = el.querySelector('input[type="file"]');
+      const dropzone = el.querySelector(".dropzone");
+      const preview = el.querySelector("img.preview");
+      const hint = el.querySelector(".hint");
+      const filename = el.querySelector(".filename");
+
+      el.querySelectorAll("[data-set-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          el.dataset.mode = btn.dataset.setMode;
+          el.querySelectorAll("[data-set-mode]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+        });
+      });
+
+      const showFile = (file) => {
+        if (!file) return;
+        el._selectedFile = file;
+        filename.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+        hint.style.display = "none";
+        const url = URL.createObjectURL(file);
+        preview.src = url;
+        preview.style.display = "block";
+      };
+
+      fileInput.addEventListener("change", () => showFile(fileInput.files[0]));
+      dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          showFile(e.dataTransfer.files[0]);
+        }
+      });
+    });
+
+    function fileToDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function kv(k, v) {
+      return `<div class="kv"><div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)}</div></div>`;
+    }
+
+    function renderSummary(handler, data, ok) {
+      if (!ok || data.error || data.exception || data.message && !ok) {
+        const msg = data.error || data.exception || data.message || "Request failed";
+        return `<div class="summary-card"><div class="verdict status-err">Error</div><div style="font-size:13px;font-family:var(--mono);">${escapeHtml(msg)}</div></div>`;
+      }
+
+      if (handler === "verify") {
+        const verified = Boolean(data.verified);
+        const cls = verified ? "status-ok" : "status-err";
+        const text = verified ? "Verified (Same Person)" : "Not Verified (Different Person)";
+        return `
+          <div class="summary-card">
+            <div class="verdict ${cls}">${text}</div>
+            <div class="kv-grid">
+              ${kv("Distance", typeof data.distance === "number" ? data.distance.toFixed(4) : data.distance)}
+              ${kv("Threshold", typeof data.threshold === "number" ? data.threshold.toFixed(4) : data.threshold)}
+              ${data.confidence !== undefined ? kv("Confidence", `${Number(data.confidence).toFixed(2)}%`) : ""}
+              ${kv("Model", data.model ?? "-")}
+              ${kv("Detector", data.detector_backend ?? "-")}
+              ${kv("Metric", data.similarity_metric ?? "-")}
+            </div>
+          </div>`;
+      }
+
+      if (handler === "analyze") {
+        const faces = Array.isArray(data.results) ? data.results : (Array.isArray(data) ? data : [data]);
+        return faces.map((f, idx) => {
+          const barsHtml = (title, obj) => {
+            if (!obj || typeof obj !== "object") return "";
+            const rows = Object.entries(obj)
+              .sort((a, b) => b[1] - a[1])
+              .map(([k, v]) => `
+                <div class="bar-row">
+                  <span>${escapeHtml(k)}</span>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.max(0, Number(v))).toFixed(1)}%"></div></div>
+                  <span style="text-align:right;font-family:var(--mono);">${Number(v).toFixed(1)}%</span>
+                </div>`).join("");
+            return `<div style="margin-top:10px;"><div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;">${title}</div><div class="bars">${rows}</div></div>`;
+          };
+          return `
+            <div class="summary-card">
+              <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Face #${idx + 1}</div>
+              <div class="kv-grid">
+                ${f.age !== undefined ? kv("Age", f.age) : ""}
+                ${f.dominant_gender ? kv("Gender", f.dominant_gender) : ""}
+                ${f.dominant_emotion ? kv("Emotion", f.dominant_emotion) : ""}
+                ${f.dominant_race ? kv("Race", f.dominant_race) : ""}
+                ${f.face_confidence !== undefined ? kv("Confidence", Number(f.face_confidence).toFixed(3)) : ""}
+              </div>
+              ${barsHtml("Emotion", f.emotion)}
+              ${barsHtml("Gender", f.gender)}
+              ${barsHtml("Race", f.race)}
+            </div>`;
+        }).join("");
+      }
+
+      if (handler === "represent") {
+        const faces = Array.isArray(data.results) ? data.results : (Array.isArray(data) ? data : []);
+        return faces.map((f, idx) => {
+          const emb = Array.isArray(f.embedding) ? f.embedding : [];
+          const preview = emb.slice(0, 6).map((n) => Number(n).toFixed(4)).join(", ");
+          const area = f.facial_area ? `${f.facial_area.x}, ${f.facial_area.y} (${f.facial_area.w}x${f.facial_area.h})` : "-";
+          return `
+            <div class="summary-card">
+              <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Face #${idx + 1}</div>
+              <div class="kv-grid">
+                ${kv("Embedding Dim", emb.length)}
+                ${kv("Face Confidence", f.face_confidence !== undefined ? Number(f.face_confidence).toFixed(3) : "-")}
+                ${kv("Facial Area", area)}
+              </div>
+              <div style="margin-top:8px;font-size:12px;font-family:var(--mono);color:var(--muted);">
+                Vector preview: [${preview}${emb.length > 6 ? ", ..." : ""}]
+              </div>
+            </div>`;
+        }).join("") || `<div class="summary-card">No embeddings returned.</div>`;
+      }
+
+      if (handler === "register") {
+        const entries = Object.entries(data).map(([k, v]) =>
+          kv(k, typeof v === "object" ? JSON.stringify(v) : v)
+        ).join("");
+        return `<div class="summary-card"><div class="verdict status-ok">Registered</div><div class="kv-grid">${entries}</div></div>`;
+      }
+
+      if (handler === "search") {
+        const raw = data.results ?? data;
+        const groups = Array.isArray(raw) ? raw : [];
+        const rows = groups.flatMap((g) => (Array.isArray(g) ? g : [g]));
+        if (rows.length === 0) {
+          return `<div class="summary-card">No matching faces found in the database.</div>`;
+        }
+        const cols = Object.keys(rows[0]).filter((k) => k !== "embedding" && k !== "face");
+        const thead = cols.map((c) => `<th>${escapeHtml(c)}</th>`).join("");
+        const tbody = rows.map((r) =>
+          `<tr>${cols.map((c) => {
+            const val = r[c];
+            const fmt = typeof val === "number" ? (Number.isInteger(val) ? val : val.toFixed(4)) : (typeof val === "object" && val !== null ? JSON.stringify(val) : (val ?? "-"));
+            return `<td>${escapeHtml(fmt)}</td>`;
+          }).join("")}</tr>`
+        ).join("");
+        return `
+          <div class="summary-card">
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px;">${rows.length} Match(es) Found</div>
+            <div style="overflow-x:auto;"><table class="match-table"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>
+          </div>`;
+      }
+
+      // build-index or generic
+      const entries = Object.entries(data).map(([k, v]) =>
+        kv(k, typeof v === "object" ? JSON.stringify(v) : v)
+      ).join("");
+      return `<div class="summary-card"><div class="verdict status-ok">Success</div><div class="kv-grid">${entries}</div></div>`;
+    }
+
+    // Wire up all forms
+    document.querySelectorAll("form[data-endpoint]").forEach((form) => {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const endpoint = form.dataset.endpoint;
+        const handler = form.dataset.handler;
+        const btn = form.querySelector('button[type="submit"]');
+        const resultBox = form.parentElement.querySelector(".result-box");
+
+        // Gather image inputs
+        const imgEls = Array.from(form.querySelectorAll(".img-input"));
+        const imgValues = [];
+        for (const el of imgEls) {
+          const name = el.dataset.name;
+          const mode = el.dataset.mode;
+          if (mode === "file") {
+            if (!el._selectedFile) {
+              alert(`Please select an image file for "${name}" (or switch to URL / Base64).`);
+              return;
+            }
+            imgValues.push({ name, type: "file", value: el._selectedFile });
+          } else {
+            const txt = el.querySelector(".url-box input").value.trim();
+            if (!txt) {
+              alert(`Please enter an image URL or base64 string for "${name}".`);
+              return;
+            }
+            imgValues.push({ name, type: "text", value: txt });
+          }
+        }
+
+        // Gather options
+        const options = {};
+        form.querySelectorAll("select, input[type='text'], input[type='number'], input[type='checkbox']").forEach((inp) => {
+          if (!inp.name || inp.closest(".img-input")) return;
+          if (inp.name === "action_item") return;
+          if (inp.type === "checkbox") {
+            options[inp.name] = inp.checked;
+          } else if (inp.type === "number") {
+            if (inp.value.trim() !== "") options[inp.name] = Number(inp.value);
+          } else if (inp.value.trim() !== "") {
+            options[inp.name] = inp.value.trim();
+          }
+        });
+
+        // Special handling for analyze actions
+        const actionChecks = form.querySelectorAll("input[name='action_item']");
+        if (actionChecks.length > 0) {
+          const selected = Array.from(actionChecks).filter((c) => c.checked).map((c) => c.value);
+          if (selected.length === 0) {
+            alert("Select at least one action (age, gender, emotion, race).");
+            return;
+          }
+          options.actions = selected;
+        }
+
+        // Decide multipart/form-data vs JSON
+        // Flask route checks `if request.files:` for all images, so only use multipart if ALL images are files.
+        const allFiles = imgValues.length > 0 && imgValues.every((i) => i.type === "file");
+        const headers = {};
+        const token = document.getElementById("authToken").value.trim();
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+
+        let body;
+        if (allFiles) {
+          const fd = new FormData();
+          imgValues.forEach((i) => fd.append(i.name, i.value));
+          Object.entries(options).forEach(([k, v]) => {
+            fd.append(k, Array.isArray(v) ? v.join(",") : String(v));
+          });
+          body = fd;
+        } else {
+          headers["Content-Type"] = "application/json";
+          const payload = { ...options };
+          for (const i of imgValues) {
+            payload[i.name] = i.type === "file" ? await fileToDataURL(i.value) : i.value;
+          }
+          body = JSON.stringify(payload);
+        }
+
+        const origLabel = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Running...";
+        const t0 = performance.now();
+
+        try {
+          const res = await fetch(endpoint, { method: "POST", headers, body });
+          const elapsed = Math.round(performance.now() - t0);
+          const rawText = await res.text();
+          let data;
+          try { data = JSON.parse(rawText); } catch { data = { raw: rawText }; }
+
+          const statusCls = res.ok ? "status-ok" : "status-err";
+          const prettyJson = JSON.stringify(data, null, 2);
+
+          resultBox.innerHTML = `
+            <div class="result-meta">
+              <span class="status-badge ${statusCls}">HTTP ${res.status}</span>
+              <span>${elapsed} ms</span>
+            </div>
+            ${renderSummary(handler, data, res.ok)}
+            <details class="raw-json">
+              <summary>
+                <span>Raw JSON Response</span>
+                <button type="button" class="btn-secondary copy-btn">Copy JSON</button>
+              </summary>
+              <pre>${escapeHtml(prettyJson)}</pre>
+            </details>
+          `;
+          resultBox.classList.add("visible");
+
+          const copyBtn = resultBox.querySelector(".copy-btn");
+          copyBtn.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            navigator.clipboard.writeText(prettyJson).then(() => {
+              copyBtn.textContent = "Copied!";
+              setTimeout(() => { copyBtn.textContent = "Copy JSON"; }, 1200);
+            });
+          });
+        } catch (err) {
+          resultBox.innerHTML = `
+            <div class="result-meta"><span class="status-badge status-err">Network Error</span></div>
+            <div class="summary-card">${escapeHtml(err.message || String(err))}</div>
+          `;
+          resultBox.classList.add("visible");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origLabel;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

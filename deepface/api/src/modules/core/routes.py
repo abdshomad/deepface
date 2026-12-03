@@ -1,4 +1,5 @@
 # built-in dependencies
+from pathlib import Path
 from typing import Union, cast, Any, Tuple, Dict
 
 # 3rd party dependencies
@@ -23,8 +24,13 @@ blueprint = Blueprint("routes", __name__)
 # route decorators are untyped for mypy when flask, which comes with the api extra, is missing
 
 
+_UI_HTML_PATH = Path(__file__).resolve().parents[2] / "ui" / "index.html"
+
+
 @blueprint.route("/")  # type: ignore[misc]
 def home() -> str:
+    if _UI_HTML_PATH.is_file():
+        return _UI_HTML_PATH.read_text(encoding="utf-8").replace("__DEEPFACE_VERSION__", __version__)
     return f"<h1>Welcome to DeepFace API v{__version__}!</h1>"
 
 

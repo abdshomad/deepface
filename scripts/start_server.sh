@@ -25,6 +25,7 @@ TIMEOUT="${TIMEOUT:-3600}"
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONUNBUFFERED=1
 
+mkdir -p "${REPO_ROOT}/data"
 cd "${REPO_ROOT}"
 exec "${VENV_DIR}/bin/gunicorn" \
   --workers="${WORKERS}" \
